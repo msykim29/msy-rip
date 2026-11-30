@@ -670,9 +670,14 @@ def rip_isle(tif_yolu: str, daraltma: int, ayar: Ayarlar, log=None) -> str:
                     # Olcum: PM22 dolu orani %9.39 -> ortalama ton ~0.094.
                     # Kalibrasyon: 0.3445 (olculen dogrusal eslemeden hesaplandi).
                     # ----------------------------------------------------------
-                    _KAL = float(getattr(ayar, 'ton_kalibrasyon', 0.590) or 0.590)
-                    _ton01 = np.clip(np.asarray(_t, dtype=np.float64) / 8.0 * _KAL,
+                    # 30/11 v3: sabit _KAL carpani KALDIRILDI (goruntuye gore
+                    # degisiyordu -> renkleri olduruyordu). Ton dogrudan.
+                    _ton01 = np.clip(np.asarray(_t, dtype=np.float64) / 8.0,
                                      0.0, 1.0)
+                    # 30/11 v3: PM22 dolu %8, bizim %3.24 -> ton eslemesini
+                    # gamma ile guclendir (koyu/orta tonlar daha cok murekkep).
+                    _GAM = float(getattr(ayar, 'ton_gamma', 0.50) or 0.50)
+                    _ton01 = np.power(_ton01, _GAM)
                     # bos kalma olasiligi: 1 - ton (PM22 %90.6 bos)
                     _p_bos = np.clip(1.0 - _ton01, 1e-4, 1.0)
 

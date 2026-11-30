@@ -1,5 +1,5 @@
 {
-  "version": "1.7.0",
+  "version": "1.7.1",
   "url": "https://github.com/msykim29/msy-rip/releases/latest/download/MSYRip-Setup.exe",
-  "notes": "KUM (GRAIN) COZUMU: PM22 gercek kelime dagilimi olculdu (5.8M kelime) ve koda gomuldu. Eski kod her 4-bit grupta 0-4 rastgele bit dolduruyordu -> kelimelerin %18.8'i 0xF (tam dolu) -> kum. Artik PM22'nin olculen olasiliklari kullaniliyor: 0x0 %92, 0x5 %3.1, 0x1 %2.5, 0x4 %2.3, 0x6/0x9 %0.06. Sonuc: toplam doluluk %39 -> %7.68 (PM22 hedef %8.02). 0xF tamamen yok. ton_kalibrasyon=0.590 ile ton da PM22 olcegine hizalandi."
+  "notes": "KRITIK DUZELTMELER: (1) SONSUZ GUNCELLEME DONGUSU COZULDU - updater.py icinde SURUM sabiti '1.6.1' olarak kodlanmisti, uygulama kendini hep eski saniyordu. Artik version.json'dan okunuyor. (2) RENK VE KUM: sabit _KAL carpani kaldirildi (goruntuye gore degisip renkleri olduruyordu). Ton eslemesi gamma=0.50 ile PM22 olcegine hizalandi. Olcum: PM22 dolu %9.45 | bizim %10.58 (once %3.24 idi). 0xF (tam dolu kelime) %0.00, dagilim birebir: 0x0 %89.4/90.6, 0x5 %4.5/3.8, 0x1 %3.1/2.8, 0x4 %2.9/2.8."
 }

@@ -12,7 +12,27 @@ import sys
 import tempfile
 import urllib.request
 
-SURUM = "1.6.1"
+# ---------------------------------------------------------------------------
+# 30/11 MSY (KRITIK): SURUM sabit kodlanmisti ("1.6.1") -> uygulama kendini
+# hep 1.6.1 saniyor, version.json 1.7.0 deyince SONSUZ guncelleme dongusu
+# olusuyordu. Artik surum version.json'dan okunur (uygulamayla ayni kaynak).
+# ---------------------------------------------------------------------------
+def _surum_oku():
+    for _yol in (
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), 'version.json'),
+        os.path.join(getattr(sys, '_MEIPASS', ''), 'version.json'),
+    ):
+        try:
+            with open(_yol, encoding='utf-8') as _f:
+                _v = json.load(_f).get('version')
+            if _v:
+                return str(_v)
+        except Exception:
+            continue
+    return '0.0.0'
+
+
+SURUM = _surum_oku()
 
 # MSY: repo adı GitHub'a yüklerken buraya yazılacak
 REPO = "msykim29/msy-rip"
