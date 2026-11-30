@@ -1,5 +1,5 @@
 {
-  "version": "1.8.0",
+  "version": "1.9.0",
   "url": "https://github.com/msykim29/msy-rip/releases/latest/download/MSYRip-Setup.exe",
-  "notes": "KUM (GRAIN) KOK NEDENI COZULDU - 512x512 12-BIT BLUE-NOISE MASKE. PM22'nin kendi dither paketinden (STOCH0Mask_1x*.bin) cikarilan gercek maske kullanildi. OLCUM: 256x256 8-bit maske corr_h=-0.349 / HF-LF orani 56.6 idi; 512x512 12-bit maske corr_h=-0.554 / HF-LF orani 868.9 -> 15 KAT daha iyi blue-noise. Esik 0..4095 (12-bit) oldugu icin ton basamaklari 16 kat inceldi, kumelenme bitti. Doluluk hedefle birebir: ton 0.30 -> baski 0.30."
+  "notes": "PM22 GERCEK SURUCU TABLOSU - 82 MAKINE PROFILI. FLEXI22/OutputDrivers icindeki AmGZBKDes.xml (22 Gongzheng modeli) ve AmAudleyDes.xml (17 Audley modeli) dosyalarindan her modelin DLL adi, ColorOrder, Signature, HeadStruct ve GECERLI COZUNURLUK LISTESI okundu. Once 43 profil vardi, hepsi varsayilan 1800 dpi idi; simdi 82 profil ve gercek dikey dpi degerleri (300..4320). Ayarlar ekraninda secili makinenin surucu DLL'i ve gecerli cozunurlukleri gorunuyor. Ayristirici: workspace/scripts/pm22_driver_parse.py"
 }

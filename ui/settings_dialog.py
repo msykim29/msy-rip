@@ -251,9 +251,19 @@ class AyarlarPenceresi(QDialog):
     # ------------------------------------------------------------------
     def _makine_bilgi(self, ad):
         m = MAKINELER.get(ad)
-        if m:
-            self.makine_lbl.setText(
-                f"{m['aciklama']} — {m['pass_sayisi']} pass, bant {m['prt_bant_px']}px")
+        if not m:
+            return
+        parcalar = [m.get('aciklama', ad),
+                    f"{m['pass_sayisi']} pass",
+                    f"bant {m['prt_bant_px']}px"]
+        dll = m.get('surucu_dll') or ''
+        if dll:
+            parcalar.append(f"sürücü: {dll}")
+        coz = m.get('cozunurlukler') or ''
+        if coz:
+            ilk = ', '.join(coz.split(',')[:3])
+            parcalar.append(f"çözünürlük: {ilk}…")
+        self.makine_lbl.setText(' — '.join(parcalar))
 
     def _makine_uygula(self):
         ad = self.makine_combo.currentText()

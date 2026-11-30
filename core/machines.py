@@ -143,6 +143,84 @@ for _ad, _grup, _dpi, _not in _EK_MODELLER:
 
 
 
+# ---------------------------------------------------------------------------
+# 01/12/2026 — PM22 GERCEK DRIVER VERISI
+# Kaynak: FLEXI22/OutputDrivers/{AmGZBKDes,AmAudleyDes}.xml
+# Her model icin ColorOrder, Signature, HeadStruct, DLL adi ve gecerli
+# cozunurluk listesi XML'den OKUNDU (uydurma degil).
+# Ayristirici: workspace/scripts/pm22_driver_parse.py
+# JSON: workspace/knowledge/projects/msy-rip/pm22_drivers/machines_full.json
+# (model, marka, maks_dikey_dpi, dll, gecerli_cozunurlukler)
+# ---------------------------------------------------------------------------
+_DRIVER_MODELLER = [
+    ('AUDLEY-1313CE4M', 'Audley', 1800, 'HTPrintAPI.dll', 'V300x600,V600x600,V600x900,V600x1200,V600x1800'),
+    ('AUDLEY-4C', 'Audley', 4320, '', '720x720,720x1080,720x1440,720x1800,720x2160,720x2880'),
+    ('AUDLEY-6C', 'Audley', 4320, '', '720x720,720x1080,720x1440,720x1800,720x2160,720x2880'),
+    ('AUDLEY-DX-4C', 'Audley', 2880, 'PrinterPort.dll', '360x360,360x720,360x1080,360x1440,360x2160,360x2880'),
+    ('AUDLEY-EP5113', 'Audley', 3000, 'HTPrintAPI_5113.dll', 'v360x600,v360x1200,v360x1800,v360x2400,v720x600,v720x1200'),
+    ('AUDLEY-GEN5', 'Audley', 3600, 'PrinterPort.dll', '635x300,635x600,635x900,635x1200,635x1800,635x2400'),
+    ('AUDLEY-H1-XP600-4H', 'Audley', 1800, 'Hanson.dll', ''),
+    ('AUDLEY-HS-F3', 'Audley', 1800, 'Hanson.dll', 'v720x900,v720x1200,v720x1800,v360x1200,v360x1800'),
+    ('AUDLEY-HS-F6', 'Audley', 2400, 'Hanson.dll', 'v720x600,v720x1200,v720x2400,v360x1200,v360x2400'),
+    ('AUDLEY-NC-DX', 'Audley', 2160, 'HTPrintAPI.dll', 'V360x1080(3Pass),V360x1440(4Pass),V360x2160(6Pass),V720x720(4Pass),V720x1080(6Pass),V720x1440(8Pass)'),
+    ('AUDLEY-NC-DX-WV', 'Audley', 2160, 'HTPrintAPI06092.dll', 'V360x1080(3Pass),V360x1440(4Pass),V360x2160(6Pass),V720x720(4Pass),V720x1080(6Pass),V720x1440(8Pass)'),
+    ('AUDLEY-S3200-UV5B', 'Audley', 2400, 'PrinterPort.dll', 'v720x1200,v720x1800,v720x2400,V720x720,V720x1080,V720x1440'),
+    ('AUDLEY-S8', 'Audley', 1800, 'PrinterPort.dll', ''),
+    ('AUDLEY-TY-700', 'Audley', 2400, 'PrinterPort.dll', 'v720x1200,v720x1800,v720x2400'),
+    ('AUDLEY-TY-700_F1080', 'Audley', 2880, 'HTPrintAPI_XP600.dll', 'V360x1440,V360x2160,V360x2880,V720x720,V720x1080,V720x1440'),
+    ('AUDLEY-UV-D8', 'Audley', 2160, 'HTPrintAPI_TX800_2.dll', 'v360x720,v360x1080,v360x1440,v360x2160,v720x720,v720x1080'),
+    ('AUDLEY-UV2513-4C-WV', 'Audley', 1800, 'RECI.dll', '720x600,720x900,720x1200,720x1800'),
+    ('GZBK-A3-3452', 'Gongzheng', 2160, 'HTPrintAPI0406.dll', 'v720x720,v720x1080,v720x1440,v720x2160'),
+    ('GZBK-BJBK-DX1201', 'Gongzheng', 2400, 'PrinterPort.dll', 'v360x1200,v360x1800,v360x2400,v720x600,v720x900,v720x1200'),
+    ('GZBK-BJBK-DX5-7', 'Gongzheng', 1440, 'PrinterPort.dll', 'v360x1080,v720x360,v720x720,v720x1080,v720x1440'),
+    ('GZBK-BJBK-DX5113-4720', 'Gongzheng', 2400, 'PrinterPort.dll', 'v720x600,v720x900,v720x1200,v720x1800,v720x2400,v360x1200'),
+    ('GZBK-BJBK-JINDIE', 'Gongzheng', 2400, 'PrinterPort.dll', 'v720x600,v720x900,v720x1200,v720x1800,v720x2400'),
+    ('GZBK-DX10', 'Gongzheng', 2160, 'GZBK-DX10.dll', 'v360x1080 6Pass,v720x720,v720x1080,v720x1440,v720x2160'),
+    ('GZBK-DX5', 'Gongzheng', 2160, 'GZBK-DX5.dll', 'v360x1080,v720x720,v720x1080,v720x1440,v720x2160'),
+    ('GZBK-DX5113', 'Gongzheng', 3600, 'GZBK-DX5113.dll', 'v360x1800,v720x1200,v720x1800,v720x2400,v720x3600'),
+    ('GZBK-DX7', 'Gongzheng', 2160, 'GZBK-DX7.dll', 'v360x1080,v720x720,v720x1080,v720x1440,v720x2160'),
+    ('GZBK-UV-DX10', 'Gongzheng', 1440, 'GZBK-UV-DX10.dll', 'v360x1080,v720x720,v720x1080,v720x1440'),
+    ('GZBK-UV-DX10-X', 'Gongzheng', 2160, 'GZBK-UV-DX10.dll', 'v360x1080,v720x720,v720x1080,v720x1440,v360x1440,v360x2160'),
+    ('GZBK-UV-DX10-X2', 'Gongzheng', 1440, 'GZBK-UV-DX10.dll', 'v360x1080,v720x720,v720x1080,v720x1440'),
+    ('GZBK-UV-DX5', 'Gongzheng', 2160, 'GZBK-UV-DX5.dll', 'v360x1080,v720x720,v720x1080,v720x1440,v720x2160'),
+    ('GZBK-UV-DX5-X', 'Gongzheng', 2160, 'GZBK-UV-DX5.dll', 'v360x1080,v720x720,v720x1080,v720x1440,v720x2160'),
+    ('GZBK-UV-DX7', 'Gongzheng', 2160, 'GZBK-UV-DX7.dll', 'v360x1080,v720x720,v720x1080,v720x1440,v720x2160'),
+    ('GZBK-UV-DX7-X', 'Gongzheng', 2160, 'GZBK-UV-DX7.dll', 'v360x1080,v720x720,v720x1080,v720x1440,v720x2160'),
+    ('GZBK-UV-X5', 'Gongzheng', 2880, 'GZBK-UV-X5.dll', 'v360x540,v360x720,v360x1080,v360x1440,v360x2160,v360x2880'),
+    ('GZBK-UV-X5-X', 'Gongzheng', 2160, 'GZBK-UV-X5.dll', 'v360x540,v360x720,v360x1080,v360x1440,v360x2160'),
+    ('GZBK-X5', 'Gongzheng', 2160, 'GZBK-X5.dll', 'v360x540,v360x720,v360x1080,v360x1440,v360x2160'),
+    ('GZBK-XP600-4C', 'Gongzheng', 2160, 'HTPrintAPI0406.dll', 'v360x1080,v720x720,v720x1080,v720x1440,v720x2160'),
+    ('SZ-UV-BK-DX10', 'Gongzheng', 1800, '', ''),
+    ('SZ-UV-DX10', 'Gongzheng', 1800, '', ''),
+]
+
+_DRIVER_TABLO = {}
+for _ad, _marka, _dpi, _dll, _res in _DRIVER_MODELLER:
+    _DRIVER_TABLO[_ad] = {
+        'marka': _marka,
+        'mak_dpi': _dpi,
+        'dll': _dll,
+        'cozunurlukler': _res,
+    }
+    if _ad not in MAKINELER:
+        _m = dict(_DTF_VARSAYILAN)
+        _m['aciklama'] = f'{_marka} — PM22 surucusu (maks {_dpi} dpi dikey)'
+        _m['prt_yukseklik'] = _dpi
+        _m['surucu_dll'] = _dll
+        _m['cozunurlukler'] = _res
+        _m['renk_yuzde'] = dict(_DTF_VARSAYILAN['renk_yuzde'])
+        _m['kanal_sirasi'] = list(_DTF_VARSAYILAN['kanal_sirasi'])
+        MAKINELER[_ad] = _m
+    else:
+        MAKINELER[_ad]['surucu_dll'] = _dll
+        MAKINELER[_ad]['cozunurlukler'] = _res
+
+
+def surucu_bilgisi(makine_adi: str) -> dict:
+    """PM22 surucu tablosundan model bilgisi don (yoksa {})."""
+    return dict(_DRIVER_TABLO.get(makine_adi, {}))
+
+
 def uygula(ayar, makine_adi):
     """Makine profilini Ayarlar nesnesine uygula."""
     m = MAKINELER.get(makine_adi)
