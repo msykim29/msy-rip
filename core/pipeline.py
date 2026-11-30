@@ -511,6 +511,46 @@ def rip_isle(tif_yolu: str, daraltma: int, ayar: Ayarlar, log=None) -> str:
     def _mask_id(slot):
         return 101 + (int(slot) % 4)
 
+    # 30/11 MSY — 512x512 12-BIT BLUE-NOISE MASKE (PM22 gercek dosyasi)
+    # OLCUM: masks16 (512x512, 12-bit) vs masks (256x256, 8-bit)
+    #   masks    corr_h=-0.349  HF/LF=   56.6
+    #   masks16  corr_h=-0.554  HF/LF=  868.9   <- 15x daha iyi blue-noise
+    # 512 periyot + 12-bit esik -> desen tekrari ve KUM gurultusu azalir.
+    _M16_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'masks16')
+    _M16_CACHE = {}
+
+    def _m16_yukle(idx):
+        """512x512 uint16 (0..4095) blue-noise maskesi yukle."""
+        if idx in _M16_CACHE:
+            return _M16_CACHE[idx]
+        yol = os.path.join(_M16_DIR, f'STOCH0Mask_1x{idx}.bin')
+        if not os.path.exists(yol):
+            _M16_CACHE[idx] = None
+            return None
+        try:
+            with open(yol, 'rb') as f:
+                raw = f.read()
+            hh = np.frombuffer(raw[:4], dtype=np.uint16)
+            g = np.frombuffer(raw[4:], dtype=np.uint16)
+            if len(g) != int(hh[0]) * int(hh[1]):
+                _M16_CACHE[idx] = None
+                return None
+            m = g.reshape(int(hh[0]), int(hh[1]))
+            _M16_CACHE[idx] = m
+            return m
+        except Exception:
+            _M16_CACHE[idx] = None
+            return None
+
+    def _dither_maske16(h, w, slot, ofs_x=0, ofs_y=0):
+        """512x512 blue-noise esik matrisi (0..1 float32)."""
+        m = _m16_yukle(1 + (int(slot) % 13))
+        if m is None:
+            return None
+        ys = (np.arange(h) + ofs_y) % m.shape[0]
+        xs = (np.arange(w) + ofs_x) % m.shape[1]
+        return (m[np.ix_(ys, xs)].astype(np.float32) / 4095.0)
+
     # 23/11: 256x256 maske onbellegi — blok basina disk okuma yok.
     _maske_onbellek = {}
 
@@ -609,6 +649,10 @@ def rip_isle(tif_yolu: str, daraltma: int, ayar: Ayarlar, log=None) -> str:
                     _t = _g3 * 8.0
                     _m8 = _dither_maske(_t.shape[0], _t.shape[1], _sl, p).astype(np.float32)
                     _mf = _m8 / 254.0                    # 0..1 eşik
+                    # 30/11: 512x512 12-bit blue-noise maske varsa onu kullan
+                    _mf16 = _dither_maske16(_t.shape[0], _t.shape[1], _sl, p, p)
+                    if _mf16 is not None:
+                        _mf = _mf16
                     # 25/11: dolu alt-satir sayisi (ton x 8 + dither) — 0..8
                     _t8v = _t
                     _nf2 = np.floor(_t8v).astype(np.int32)
