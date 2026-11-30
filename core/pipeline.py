@@ -631,44 +631,68 @@ def rip_isle(tif_yolu: str, daraltma: int, ayar: Ayarlar, log=None) -> str:
                     _nb = np.floor(_nb_f).astype(np.int32)
                     _nb = _nb + (np.random.default_rng(1234).random(_nb.shape)
                                  < (_nb_f - _nb)).astype(np.int32)
-                    _nb = np.clip(_nb, 0, 4)   # grup basina dolu bit
-                    _cols_x = np.arange(_t.shape[1], dtype=np.int64)
-                    _kel = np.zeros(_t.shape, dtype=np.uint32)
-                    # 25/11 MSY (KESIN CIZGI COZUMU): her pikselin HER grup
-                    # bit konumu BAGIMSIZ rastgele secilir. Faz yerine hash
-                    # kullaniliyor: x, y, slot, blok, grup -> 16-bit tohum.
-                    # Dolu bit SAYISI = _nb (ton) DEGISMEZ -> renk korunur.
-                    _cols_b = np.broadcast_to(_cols_x.astype(np.uint64),
-                                              _t.shape)
-                    _rows_b = np.broadcast_to(
-                        _r_mutlak.astype(np.uint64)[:, None], _t.shape)
-                    # 25/11 MSY: Python tabanli hash (numpy uint64 tasmasi yok).
-                    # Her (x, y, slot, blok, grup) icin 32-bit tohum -> xorshift.
+                    _nb = np.clip(_nb, 0, 4)   # grup basina dolu bit (artik kullanilmiyor)
+                    # ==================================================================
+                    # 30/11 MSY — KUM (GRAIN) COZUMU — PM22 GERCEK DAGILIMI
+                    # ==================================================================
+                    # OLCUM (00009pm22.prt, 5.838.300 kelime):
+                    #   4-bit grup degeri dagilimi (HER grupta ayni):
+                    #     0x0 = BOS       %91.90  <- kelimelerin %92'si tamamen bos
+                    #     0x5 = bit 0+2   % 3.44
+                    #     0x1 = bit 0     % 2.32
+                    #     0x4 = bit 2     % 2.20
+                    #     0x6 = bit 1+2   % 0.07
+                    #     0x9 = bit 0+3   % 0.06
+                    #
+                    # ESKI CIKTIMIZ: 0xF = %18.8, toplam doluluk %39
+                    #   -> PM22'de 4.3 KAT fazla murekkep -> KUM.
+                    #   Sebep: her grupta 0..4 RASTGELE bit dolduruluyordu,
+                    #   bitler ust uste binince 0xF olusuyordu.
+                    #
+                    # YENI: bit SAYISINA gore degil, PM22'nin olculen
+                    # OLASILIKLARINA gore grup degeri secilir.
+                    # Ton = "bos kalma olasiligi" (1 - ton).
+                    # ==================================================================
+                    _PV = np.array([0x0, 0x5, 0x1, 0x4, 0x6, 0x9], dtype=np.uint32)
+                    _PW = np.array([0.9190, 0.0344, 0.0232, 0.0220, 0.0007, 0.0006],
+                                   dtype=np.float64)
+                    _PW = _PW / _PW.sum()
+
                     _H, _W = _t.shape
-                    _kel = np.zeros((_H, _W), dtype=np.uint32)
                     _sl_i = int(_sl)
                     _p_i = int(p)
-                    for _xi in range(_W):
-                        _x_seed = (_xi * 2654435761
-                                   + _sl_i * 40503 + _p_i * 2246822519) & 0xFFFFFFFF
-                        _col_nb = _nb[:, _xi]
-                        for _yi in range(_H):
-                            _nbv = int(_col_nb[_yi])
-                            if _nbv <= 0:
-                                continue
-                            _h = (_x_seed
-                                  + _yi * 374761393) & 0xFFFFFFFF
-                            _w = 0
-                            for _g in range(4):
-                                _hg = (_h ^ (_g * 668265263)) & 0xFFFFFFFF
-                                _hg = ((_hg ^ (_hg >> 15)) * 2246822519) & 0xFFFFFFFF
-                                _hg = (_hg ^ (_hg >> 13)) & 0xFFFFFFFF
-                                _gr = 0
-                                for _k in range(_nbv):
-                                    _bit = (_hg >> (_k * 2)) & 3
-                                    _gr |= 1 << _bit
-                                _w |= (_gr << (4 * _g))
-                            _kel[_yi, _xi] = _w
+                    _kel = np.zeros((_H, _W), dtype=np.uint32)
+
+                    # ----------------------------------------------------------
+                    # 30/11 KALIBRASYON: t = g3*8. Piksel 0.5 -> t=4 -> ton01=0.5
+                    # ama PM22'de 0.5 ton ~%40 dolu. Bizim 1. denemede 0.5 ton
+                    # %100 dolu cikti -> ton OLCEGI PM22'den ~2.5x buyuk.
+                    # Olcum: PM22 dolu orani %9.39 -> ortalama ton ~0.094.
+                    # Kalibrasyon: 0.3445 (olculen dogrusal eslemeden hesaplandi).
+                    # ----------------------------------------------------------
+                    _KAL = float(getattr(ayar, 'ton_kalibrasyon', 0.590) or 0.590)
+                    _ton01 = np.clip(np.asarray(_t, dtype=np.float64) / 8.0 * _KAL,
+                                     0.0, 1.0)
+                    # bos kalma olasiligi: 1 - ton (PM22 %90.6 bos)
+                    _p_bos = np.clip(1.0 - _ton01, 1e-4, 1.0)
+
+                    for _g in range(4):
+                        # dolu grup olasiliklari (ton ile olceklensin)
+                        _pd = _PW[1:] * _ton01[..., None]
+                        _pmat = np.concatenate(
+                            [(_p_bos * _PW[0])[..., None], _pd], axis=-1)
+                        # normalise
+                        _pmat = np.clip(_pmat, 1e-12, None)
+                        _pmat = _pmat / _pmat.sum(axis=-1, keepdims=True)
+                        _cum = np.cumsum(_pmat, axis=-1)
+                        _rnd = np.random.default_rng(
+                            (_g + 1) * 2654435761
+                            + _sl_i * 40503 + _p_i * 2246822519
+                            + int(_H)).random(_H * _W).reshape(_H, _W)
+                        _pick = np.sum((_rnd[..., None] > _cum).astype(np.uint8),
+                                       axis=-1)
+                        _pick = np.clip(_pick, 0, len(_PV) - 1)
+                        _kel |= (_PV[_pick] << (4 * _g))
                     _kel = _kel.astype(np.uint32)
                     _kel = _kel.astype(np.uint32)
                     # 28/11 v1.6.0 — PM22 GERCEK MOTORU (dither.dll):

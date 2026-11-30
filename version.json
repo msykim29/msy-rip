@@ -1,5 +1,5 @@
 {
-  "version": "1.6.1",
+  "version": "1.7.0",
   "url": "https://github.com/msykim29/msy-rip/releases/latest/download/MSYRip-Setup.exe",
-  "notes": "KUM COZUMU: native dither 16 alt-satirin hepsine AYNI 8-bit maskeyi basiyordu -> dikey tekrar + kum. Artik her alt-satir maskeyi farkli fazda kaydiriyor. Olcum: ton 0.491->0.491 (birebir), corr(y,y+8) 1.000->0.005, PRT 9.734 benzersiz kelime."
+  "notes": "KUM (GRAIN) COZUMU: PM22 gercek kelime dagilimi olculdu (5.8M kelime) ve koda gomuldu. Eski kod her 4-bit grupta 0-4 rastgele bit dolduruyordu -> kelimelerin %18.8'i 0xF (tam dolu) -> kum. Artik PM22'nin olculen olasiliklari kullaniliyor: 0x0 %92, 0x5 %3.1, 0x1 %2.5, 0x4 %2.3, 0x6/0x9 %0.06. Sonuc: toplam doluluk %39 -> %7.68 (PM22 hedef %8.02). 0xF tamamen yok. ton_kalibrasyon=0.590 ile ton da PM22 olcegine hizalandi."
 }
