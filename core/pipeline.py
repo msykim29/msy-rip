@@ -628,7 +628,20 @@ def rip_isle(tif_yolu: str, daraltma: int, ayar: Ayarlar, log=None) -> str:
                 #   satir0 ort 5.67 digit, satir1-3 ~5.4-6.0, satir4 = 8.0 (tam)
                 #   Alt-satır 0..4 veri, 5/6/7 boş
                 # v1.0.37'deki faz kaydırma PM22'de YOK -> kaldırıldı.
-                for _sl, _kay in ((0, Kch), (1, C), (2, M), (3, Y)):
+                # ==================================================
+                # 01/12 MSY (KRITIK — "renkler cok soluk / kumlu"):
+                # ESKI SIRALAMA HATALIYDI:
+                #   (0,Kch),(1,C),(2,M),(3,Y)  -> C slot1'e, M slot2'ye kayiyor
+                #   ama kanal_sirasi = [C,M,Y,Spot_1] -> C slot0'da olmali.
+                # Sonuc: PRT'de C kanali slot0'a YAZILMIYOR (bos),
+                #   M slot1'e (C yerine), Y slot2'ye (M yerine) gidiyor,
+                #   slot3'e hicbir renk yazilmiyor -> RENKLER EZILIYOR.
+                #
+                # YENI: kanal_sirasi ile BIREBIR hizali.
+                #   slot 0 = C, slot 1 = M, slot 2 = Y, slot 3 = K (varsa)
+                # ==================================================
+                _sl_dizi = ((0, C), (1, M), (2, Y), (3, Kch))
+                for _sl, _kay in _sl_dizi:
                     if _kay is None:
                         continue
                     _g = np.asarray(_kay)[src]
@@ -644,7 +657,8 @@ def rip_isle(tif_yolu: str, daraltma: int, ayar: Ayarlar, log=None) -> str:
                     # Ölçüm: PM22 ton 0.67/0.75/0.75, biz 0.59/0.68/0.70
                     # -> kalan farkı kapatmak için 1.07 çarpanı (tepe 1.0)
                     # 25/11: dunku 1.07 çarpanı (ayarlanabilir: ton_carpani)
-                    _tc46 = float(getattr(ayar, 'ton_carpani', 1.07) or 1.07)
+                    # 01/12: 1.07 carpani da tonu bozuyordu -> 1.0 (notr)
+                    _tc46 = float(getattr(ayar, 'ton_carpani', 1.0) or 1.0)
                     _g3 = np.clip(np.clip(_g, 0.0, 1.0) * _tc46, 0.0, 1.0)
                     _t = _g3 * 8.0
                     _m8 = _dither_maske(_t.shape[0], _t.shape[1], _sl, p).astype(np.float32)
@@ -671,7 +685,8 @@ def rip_isle(tif_yolu: str, daraltma: int, ayar: Ayarlar, log=None) -> str:
                     # 25/11 MSY TON KALIBRASYONU (olcum): _nf2//4 ile ton 0.1428
                     # cikti, hedef 0.172. Olcek 1.20x -> grup basina bit sayisi
                     # 1.20 ile carpalim; kesirli kismi hash ile olasiliksal yap.
-                    _nb_f = np.clip((_nf2.astype(np.float32) / 4.0) * 0.96, 0, 4)
+                    # 01/12: 0.96 ton kisici -> 1.0 (notr)
+                    _nb_f = np.clip((_nf2.astype(np.float32) / 4.0) * 1.0, 0, 4)
                     _nb = np.floor(_nb_f).astype(np.int32)
                     _nb = _nb + (np.random.default_rng(1234).random(_nb.shape)
                                  < (_nb_f - _nb)).astype(np.int32)
@@ -720,29 +735,45 @@ def rip_isle(tif_yolu: str, daraltma: int, ayar: Ayarlar, log=None) -> str:
                                      0.0, 1.0)
                     # 30/11 v3: PM22 dolu %8, bizim %3.24 -> ton eslemesini
                     # gamma ile guclendir (koyu/orta tonlar daha cok murekkep).
-                    _GAM = float(getattr(ayar, 'ton_gamma', 0.50) or 0.50)
+                    # 01/12 MSY ("renkler cok soluk, kullanici ICC'si kullanilsin"):
+                    # ESKI: ton_gamma varsayilan 0.50 -> ton^0.5 -> 0.25 ton
+                    #   iki katina cikiyordu (0.25 -> 0.50). C/M/Y hepsi ayni
+                    #   oranda koyulasinca doygunluk dusuyor, RENKLER SOLUK.
+                    # YENI: varsayilan 1.0 (lineer). Kullanici isterse ayarlar.
+                    _GAM = float(getattr(ayar, 'ton_gamma', 1.0) or 1.0)
                     _ton01 = np.power(_ton01, _GAM)
                     # bos kalma olasiligi: 1 - ton (PM22 %90.6 bos)
                     _p_bos = np.clip(1.0 - _ton01, 1e-4, 1.0)
 
+                    # ==================================================
+                    # 01/12 MSY (KRITIK — "renkler cok soluk"):
+                    # ESKI KOD _PW tablosu SABIT olasiliklarla grup degeri
+                    # seciyordu: grup basina ortalama 1.44 bit -> 4 grup x 1.44
+                    # = 5.77/16 = TON TAVANI %29. Ton 0.815 (koyu kirmizi)
+                    # bile %29 basiliyordu -> RENKLER SOLUK, doygunluk yok.
+                    #
+                    # YENI: ton dogrudan bit ORANINA cevrilir:
+                    #   hedef_dolu_bit = ton01 * 16   (ton 1.0 -> 16 bit dolu)
+                    #   her 4-bit gruba ton oraninda RASTGELE bit doldurulur.
+                    # Ton korunur, desen dagilmis kalir (kum yok).
+                    # ==================================================
+                    _H_, _W_ = _t.shape
+                    # ton -> dolu bit orani (0..1)
+                    _pdolu = np.clip(_ton01, 0.0, 1.0)
+                    # PM22 tarzi: 4-bit gruplar halinde, her grupta bagimsiz
+                    _kel = np.zeros((_H_, _W_), dtype=np.uint32)
                     for _g in range(4):
-                        # dolu grup olasiliklari (ton ile olceklensin)
-                        _pd = _PW[1:] * _ton01[..., None]
-                        _pmat = np.concatenate(
-                            [(_p_bos * _PW[0])[..., None], _pd], axis=-1)
-                        # normalise
-                        _pmat = np.clip(_pmat, 1e-12, None)
-                        _pmat = _pmat / _pmat.sum(axis=-1, keepdims=True)
-                        _cum = np.cumsum(_pmat, axis=-1)
-                        _rnd = np.random.default_rng(
+                        _rng = np.random.default_rng(
                             (_g + 1) * 2654435761
                             + _sl_i * 40503 + _p_i * 2246822519
-                            + int(_H)).random(_H * _W).reshape(_H, _W)
-                        _pick = np.sum((_rnd[..., None] > _cum).astype(np.uint8),
-                                       axis=-1)
-                        _pick = np.clip(_pick, 0, len(_PV) - 1)
-                        _kel |= (_PV[_pick] << (4 * _g))
-                    _kel = _kel.astype(np.uint32)
+                            + int(_H_))
+                        # her bit icin olasiliksal karar (ton orani)
+                        _bits = (_rng.random((_H_, _W_, 4))
+                                 < _pdolu[..., None]).astype(np.uint32)
+                        # 4 biti 4-bit gruba paketle (bit0..bit3)
+                        _grup = (_bits[..., 0] * 1 + _bits[..., 1] * 2
+                                 + _bits[..., 2] * 4 + _bits[..., 3] * 8)
+                        _kel |= (_grup << (4 * _g))
                     _kel = _kel.astype(np.uint32)
                     # 28/11 v1.6.0 — PM22 GERCEK MOTORU (dither.dll):
                     # DLL yuklenebiliyorsa StochasticHalftone.Action16
@@ -792,7 +823,26 @@ def rip_isle(tif_yolu: str, daraltma: int, ayar: Ayarlar, log=None) -> str:
                     # blogu BURADAYDI ve _kat'i yeniden hesaplayip _kel'in
                     # uzerine yaziyordu -> tum desen denemeleri bosa gidiyordu.
                     # KALDIRILDI. Adresleme v1.0.44 ile ayni (renk korunur).
-                    _hedef_r = 8 * gecerli + _sl
+                    # 01/12 MSY (KRITIK): `gecerli` HER BLOKTA 0..224 arasi
+                    # (blok ici indeks). 8*gecerli -> her blok ayni satirlara
+                    # yaziyor, 8 blok birbirini EZIYOR.
+                    # DOGRU: mutlak cikti satiri = p*BLK + gecerli
+                    #   p=0 -> 0..224, p=1 -> 225..449, ... p=7 -> 1575..1799
+                    # ==================================================
+                    # 01/12 MSY (RENK EZILMESI KOK NEDENI — BULUNDU):
+                    # PRT yapisi: 8 DUZLEM (kanal), her duzlem H_PAD satir.
+                    #   duzlem = _sl  (0=C, 1=M, 2=Y, 3=K)
+                    #   satir  = Ls[gecerli]  (0..1799, MUTLAK cikti satiri)
+                    #   hucre  = _kel[satir]  (16-bit kelime = 8 alt-satir x 2 bit)
+                    #
+                    # ESKI HATA: `8 * Ls + _sl` -> satir 1799*8+3 = 14395
+                    #   H_PAD=1800 sinirina takilip TUM VERI ATILIYORDU.
+                    #   Sonuc: C/M/Y ayni bos satirlara yazildi -> RENKLER EZILDI,
+                    #   doluluk %10-14'te kaldi ("yuzde 10 gibi basiliyor").
+                    #
+                    # DOGRU: _sl DUZLEM indeksi, satir icinde degil.
+                    # ==================================================
+                    _hedef_r = Ls[gecerli].astype(np.int64)
                     _ok = (_hedef_r >= 0) & (_hedef_r < H_PAD)
                     plane[_hedef_r[_ok]] = _kel[_ok].astype('>u2')
             # 20/11: beyaz katman (slot 4) — alpha maskesi, 8 alt-satir

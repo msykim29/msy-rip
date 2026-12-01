@@ -77,7 +77,10 @@ class Ayarlar:
     # 24/11 MSY: UCR orani (0..1) — siyahi C/M/Y'den ne kadar cikaracagi
     ucr_orani: float = 0.6
     # 24/11 MSY: ton carpani — v1.0.47'de olculen 0.81 (dunku iyi baskı)
-    ton_carpani: float = 1.07   # v1.0.46 (dunku iyi) degeri
+    # 01/12 MSY ("renkler soluk"): 1.07 tonu sismiriyordu -> notr 1.0
+    ton_carpani: float = 1.0
+    # 01/12: ton gammasi. 0.50 tonu 2 kat koyulastirip doygunlugu dusuruyordu.
+    ton_gamma: float = 1.0
     # 24/11 MSY: baski gammasi (>1 = daha acik baskı). PM22 muadili ton duzeltmesi.
     baski_gamma: float = 1.0   # 1.0 = degisiklik yok (dunku iyi cikti)
 
